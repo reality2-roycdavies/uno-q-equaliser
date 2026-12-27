@@ -1,0 +1,10 @@
+# Copy to settings.toml with permissions 0600. Edit only the private copy.
+[bluetooth]
+name = "S300-equaliser"
+
+# Optional WPA personal network. Leave both fields empty to keep existing Wi-Fi.
+# Use single quotes for literal text, including backslashes and double quotes.
+# Only the USB 'settings' command sends Wi-Fi settings to the UNO Q.
+[wifi]
+ssid = ''
+password = ''

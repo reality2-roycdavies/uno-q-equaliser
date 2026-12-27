@@ -1,0 +1,11 @@
+// Only the sandboxed controller can start this fixed, root-owned unit.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "unoq-eq-reboot.service" &&
+        action.lookup("verb") == "start" &&
+        subject.user == "arduino" &&
+        subject.system_unit == "unoq-eq.service" &&
+        subject.no_new_privileges) {
+        return polkit.Result.YES;
+    }
+});

@@ -1,0 +1,24 @@
+[Unit]
+Description=UNO Q post-EQ LED spectrum
+After=unoq-eq.service arduino-router.service
+Wants=arduino-router.service
+StartLimitIntervalSec=0
+
+[Service]
+User=arduino
+WorkingDirectory=/opt/unoq-eq
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+EnvironmentFile=/etc/default/unoq-spectrum
+Environment=OPENBLAS_NUM_THREADS=1
+ExecStart=/usr/bin/python3 -B -u /opt/unoq-eq/spectrum.py
+Restart=always
+RestartSec=4
+Nice=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>S300 EQ · Bluetooth equaliser</title>
+<meta name="theme-color" content="#101619">
+<meta name="application-name" content="S300 EQ">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="S300 EQ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 256x256">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/eq-192.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/icons/equaliser.svg">
+<style>
+:root{color-scheme:dark;--accent:#70e4c0;--muted:#a7b2b4;--line:#334044;--panel:#192125}
+*{box-sizing:border-box}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#101619;color:#f5f8f8;font:16px/1.45 system-ui,sans-serif}
+main{width:min(680px,94vw);margin:clamp(18px,6vh,72px) auto 28px}
+header,.toolbar,.row,footer,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{justify-content:start;letter-spacing:.13em;font-weight:750;font-size:13px;color:var(--accent)}
+h1{font-size:clamp(26px,6vw,36px);margin:6px 0 18px;letter-spacing:-.04em;font-weight:650}
+small,footer,.scale{font-size:13px;color:var(--muted)}
+#status{color:var(--accent);text-align:right}#status.warn,#error{color:#ffbf85}
+section{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.toolbar{padding:18px;border-bottom:1px solid var(--line)}
+select,button{background:#263135;color:inherit;border:1px solid #465456;border-radius:9px;font:inherit;font-weight:550;min-height:44px;padding:6px 12px}
+button,select,input{cursor:pointer}select{max-width:100%;width:100%}
+.toolbar label{flex:1;min-width:0;max-width:270px}
+label small{display:block;margin-bottom:6px}
+button{align-self:end;display:flex;align-items:center;gap:8px}
+button:before{content:"";height:10px;width:10px;border-radius:50%;background:#88989d}
+button[aria-pressed=true]{border-color:#ffbf85;color:#ffbf85}
+button[aria-pressed=true]:before{background:currentColor}
+#bands{padding:8px 18px 18px}
+.row,.scale{display:grid;grid-template-columns:96px minmax(0,1fr) 78px;gap:10px;align-items:center}
+.row{min-height:72px}
+.row label{font-size:15px;font-weight:600}
+.row label small{font-weight:400;margin:1px 0 0}
+output{text-align:right;font:600 15px ui-monospace,monospace;color:var(--accent);white-space:nowrap}
+output span{font:12px system-ui;color:var(--muted)}
+input[type=range]{margin:0;width:100%;height:44px;appearance:none;background:transparent;touch-action:pan-y}
+input::-webkit-slider-runnable-track{height:6px;border-radius:8px;background:var(--rail)}
+input::-moz-range-track{height:6px;border-radius:8px;background:var(--rail)}
+input::-webkit-slider-thumb{appearance:none;border:3px solid #15211e;background:var(--accent);height:24px;width:24px;margin-top:-9px;border-radius:50%}
+input::-moz-range-thumb{background:var(--accent);border:3px solid #15211e;height:18px;width:18px;border-radius:50%}
+.scale div{grid-column:2;display:flex;justify-content:space-between;position:relative;padding-inline:6px}
+.scale b{position:absolute;left:calc(66.67% - 4px);transform:translateX(-50%);font-weight:400}
+footer{padding:14px 4px;flex-wrap:wrap}#output{overflow-wrap:anywhere}
+#error:empty{display:none}
+.bypassed #bands{--accent:#bbc5c5}
+@media(max-width:480px){.toolbar{padding:13px}button,select{font-size:14px;padding:6px 9px}#bands{padding:6px 12px 14px}.row,.scale{grid-template-columns:72px minmax(0,1fr) 62px;gap:5px}.row{min-height:64px}.row label,output{font-size:13px}output span{font-size:11px}}
+.radio{margin-bottom:14px;padding:4px 18px 12px}
+.device{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0}
+.device+.device,#found:not(:empty),#sources{border-top:1px solid var(--line)}
+#sources{padding:4px 0 12px}
+#newSource{width:100%;justify-content:center;color:var(--accent);margin:8px 0}
+.device span,.device small,.device strong{display:block;overflow-wrap:anywhere}
+#pairedDevices{border-top:1px solid var(--line);margin-top:10px}
+#pairedDevices summary{cursor:pointer;color:var(--muted);font-size:14px;padding:12px 0 4px}
+#pairedList .device{gap:8px;flex-wrap:wrap}
+#pairedList .device>span{flex:1 1 136px;min-width:0}
+#pairedList .device>div{display:flex;gap:8px;margin-left:auto}
+#pairedList .forget{background:transparent;color:#ffbfaa;border-color:#784d41}
+#pairedList .reconnect{color:var(--accent)}
+#forgetDialog button{margin:0;justify-content:center;flex:1}
+#forgetConfirm{background:#ffb49d;color:#321913}
+#forgetName{display:block;overflow-wrap:anywhere;margin-top:16px}
+.device strong{font-size:15px;font-weight:550}
+.radio button{align-self:center;font-size:14px;flex-shrink:0}
+.radio button:before{display:none}
+.radio button:disabled{opacity:.55}
+#progress,#notice{font-size:14px;color:var(--accent)}
+#notice{color:#ffbf85}
+#pairDevice{padding:14px;margin:16px 0;background:#101619;border-radius:12px;overflow-wrap:anywhere}
+#pairDevice strong{display:block;font-size:18px}
+#pairDevice small{margin:3px 0 0;font-family:ui-monospace,monospace}
+#confirm button{margin:0;flex:1;justify-content:center}
+#confirm button:disabled{opacity:.55}
+#confirm.inline{display:block;position:static;width:100%;margin:12px 0}
+#confirm:not([open]){display:none}
+#pairError{color:#ffbf85}
+#pairError:empty{display:none}
+#code{display:block;text-align:center;font-size:28px;margin:12px 0;letter-spacing:.1em}
+.choices{display:flex;justify-content:center;gap:12px}
+#accept,#found button{background:var(--accent);color:#10241e}
+@media(max-width:480px){.radio{padding-inline:12px}.device strong{font-size:14px}}
+#install{background:none;border:0;padding:6px 4px;color:var(--accent);font-size:14px}
+#install::before,dialog button::before{display:none}
+[hidden]{display:none!important}
+dialog{width:min(92vw,390px);padding:22px;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:20px}
+dialog::backdrop{background:#03090dbb}
+dialog h2{font-size:20px;display:flex;align-items:center;gap:12px;margin:0}
+dialog small{display:block;margin-bottom:16px}
+dialog button{margin-left:auto}
+#restart{margin:10px 0;color:#ffcf94;background:none;border-color:#68543d}
+#restart::before{content:"↻";background:none;width:auto;height:auto;font-size:21px}
+#restartDialog input[type=password]{display:block;width:100%;margin:6px 0 12px;padding:10px;font:inherit;border-radius:8px;border:1px solid #647579;background:#101619}
+#restartDialog input[type=checkbox]{accent-color:var(--accent)}
+#restartDialog .choices{margin-top:18px}
+#restartDialog button{margin:0}
+#restartConfirm{background:#ffcc86;color:#131b1c}
+#restartError,#restartState{color:#ffcf94}
+#restartState:empty{display:none}
+@media(display-mode:standalone),(display-mode:fullscreen){#install{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><img src="/icons/equaliser.svg" width="32" height="32" alt="">UNO Q</div><small id="status" role="status">Connecting…</small></header>
+<h1>Bluetooth equaliser</h1>
+<section class="radio" id="radio" hidden>
+<div class="device"><div><small>Bluetooth speaker</small><strong id="speaker">No speaker selected</strong></div><button id="scan">Find speaker</button></div>
+<button id="speakerReconnect" hidden>Reconnect speaker</button>
+<div id="found"></div>
+<div class="device"><div><small>Phone or computer</small><strong id="phone">No source selected</strong></div><button id="pair" aria-controls="sources" aria-expanded="false">Pair device</button></div>
+<div id="sources" hidden>
+<div id="savedSources"></div>
+<button id="newSource">Pair new device</button>
+<small>Pairing disconnects the current source. Your speaker stays connected.</small>
+</div>
+<div id="progress" role="status"></div>
+<div id="notice" role="alert"></div>
+<details id="pairedDevices" hidden>
+<summary id="pairedCount">Saved devices</summary>
+<small id="forgetHint"></small>
+<div id="pairedList"></div>
+</details>
+</section>
+<dialog id="forgetDialog" aria-labelledby="forgetTitle" aria-describedby="forgetName forgetAddress forgetNote">
+<h2 id="forgetTitle">Forget this device?</h2>
+<strong id="forgetName" dir="auto"></strong><small id="forgetAddress"></small>
+<p id="forgetNote">This disconnects the device and removes its pairing from the UNO Q. To pair again, also forget the equaliser in the other device’s Bluetooth settings.</p>
+<div class="choices"><button id="forgetCancel" autofocus>Cancel</button><button id="forgetConfirm">Forget</button></div>
+</dialog>
+<dialog id="confirm" aria-labelledby="pairTitle" aria-describedby="pairDevice question code">
+<h2 id="pairTitle">Accept connection?</h2>
+<div id="pairDevice"><strong id="pairName" dir="auto"></strong><small id="pairAddress"></small></div>
+<p id="question"></p>
+<output id="code" hidden></output>
+<p id="pairError" role="alert"></p>
+<div class="choices"><button id="deny" autofocus>Decline</button><button id="accept">Accept</button></div>
+</dialog>
+<section hidden id="panel">
+<div class="toolbar">
+<label><small>S300 preset</small><select id="preset"><option value="" disabled>Custom</option></select></label>
+<button id="bypass" aria-pressed="false">Bypass</button>
+</div>
+<div id="bands"></div>
+</section>
+<p id="error" role="alert"></p>
+<footer><span id="output"></span><span id="mqtt"></span></footer>
+<button id="restart" aria-haspopup="dialog">Restart UNO Q</button>
+<p id="restartState" role="status"></p>
+<dialog id="restartDialog" aria-labelledby="restartTitle">
+<form id="restartForm">
+<h2 id="restartTitle">Restart UNO Q?</h2>
+<p>Music will stop while the board restarts. Your EQ settings and Bluetooth pairings stay saved. Bypass will turn off.</p>
+<label>Restart code<input id="restartCode" type="password" required inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off"></label>
+<small>Use the eight digits shown during installation.</small>
+<label><input type="checkbox" id="rememberCode"> Remember on this device</label>
+<p id="restartError" role="alert"></p>
+<div class="choices"><button type="button" id="restartCancel">Cancel</button><button id="restartConfirm" type="submit">Restart</button></div>
+</form>
+</dialog>
+<button id="install" aria-haspopup="dialog"><img src="/icons/equaliser.svg" width="24" height="24" alt=""><span>Add S300 EQ to this device</span></button>
+<dialog id="installHelp" aria-labelledby="installTitle">
+<h2 id="installTitle"><img src="/icons/equaliser.svg" width="54" height="54" alt="">Add S300 EQ</h2>
+<p id="steps"></p>
+<small id="installNote"></small>
+<form method="dialog"><button>Done</button></form>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+const install=$('install');
+const android=/Android/.test(navigator.userAgent);
+const shortcutOnly=android&&!window.isSecureContext;
+const addLabel=shortcutOnly?'Add S300 EQ shortcut':'Add S300 EQ to this device';
+install.querySelector('span').textContent=addLabel;
+let installPrompt;
+install.hidden=!!navigator.standalone;
+window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  installPrompt=event;
+  install.querySelector('span').textContent='Install S300 EQ';
+});
+window.addEventListener('appinstalled',()=>{install.hidden=true;installPrompt=null});
+install.onclick=async()=>{
+  if(installPrompt){
+    const prompt=installPrompt;
+    installPrompt=null;
+    install.querySelector('span').textContent=addLabel;
+    try{await prompt.prompt();return}catch{/* Fall back to the browser menu. */}
+  }
+  const ua=navigator.userAgent;
+  const apple=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  $('steps').textContent=apple?
+    'In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown, then tap Add.':
+    shortcutOnly?
+    'In Brave or Chrome, tap ⋮ → Install and create shortcut → Create shortcut. If you see Add to Home screen instead, use that. Name it S300 EQ and tap Add.':
+    android?
+    'In Brave or Chrome, tap ⋮ → Install and create shortcut or Add to Home screen. Choose Install if available, or Create shortcut.':
+    /Macintosh/.test(ua)?
+    'In Safari, choose Share → Add to Dock. In Chrome, open the ⋮ menu and look for Install page as app or Create shortcut.':
+    'In Chrome or Edge, open the browser menu and look for Install page as app or Create shortcut. You can also drag the site icon from the address bar to your desktop.';
+  $('installNote').textContent=(shortcutOnly?'Install requires HTTPS. The shortcut can open in a browser tab. ':
+    window.isSecureContext?'':'This local HTTP address may only offer a shortcut. ')+
+    'Keep the UNO Q powered and connected to your network to use the controls.';
+  $('installHelp').showModal();
+};
+const names={sub_cut:'Sub bass',bass_shelf:'Bass',low_mid:'Low mid',mid:'Mid',treble:'Treble'};
+const inputs={};
+let busy=false,queue=[],dragging=null,revision=0,settings,failed=false,restarting=false;
+async function api(path,body){
+  const options={cache:'no-store',signal:AbortSignal.timeout(10000)};
+  if(body)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json','X-UNOQ':'1'},body:JSON.stringify(body)});
+  const response=await fetch('/api/'+path,options);
+  if(!response.ok){
+    const info=await response.json().catch(()=>({}));
+    throw Error(typeof info.detail==='string'?info.detail:'Request failed ('+response.status+'). Check the controller.');
+  }
+  return response.json();
+}
+const codeKey='unoq.restartCode';
+$('restart').onclick=()=>{
+  let saved='';
+  try{saved=localStorage.getItem(codeKey)||''}catch{}
+  $('restartCode').value=saved;
+  $('rememberCode').checked=!!saved;
+  $('restartError').textContent='';
+  $('restartDialog').showModal();
+  (saved?$('restartCancel'):$('restartCode')).focus();
+};
+$('restartCancel').onclick=()=>$('restartDialog').close();
+$('restartDialog').onclose=()=>{$('restartCode').value=''};
+$('restartForm').onsubmit=async event=>{
+  event.preventDefault();
+  if(restarting||$('restartConfirm').disabled)return;
+  if(busy||failed||btBusy){
+    $('restartError').textContent='Please wait for your changes to be saved or refresh the page.';
+    return;
+  }
+  const code=$('restartCode').value,remember=$('rememberCode').checked;
+  $('restartConfirm').disabled=true;
+  $('restartCancel').disabled=true;
+  $('restartError').textContent='Requesting restart…';
+  try{
+    const receipt=await api('restart',{code,confirm:true});
+    try{if(remember)localStorage.setItem(codeKey,code);else localStorage.removeItem(codeKey)}catch{}
+    $('restartDialog').close();
+    waitForBoot(receipt.boot);
+  }catch(error){
+    $('restartError').textContent=error.message;
+  }finally{
+    $('restartConfirm').disabled=false;
+    $('restartCancel').disabled=false;
+  }
+};
+async function waitForBoot(before){
+  restarting=true;
+  $('restart').disabled=true;
+  $('radio').inert=$('panel').inert=true;
+  $('restartState').textContent='Restarting the UNO Q… Keep it powered. This page will reconnect automatically.';
+  const until=Date.now()+180000;
+  while(Date.now()<until){
+    await new Promise(resolve=>setTimeout(resolve,3000));
+    try{
+      const current=await api('controls');
+      if(current.boot&&current.boot!==before){
+        $('restartState').textContent='UNO Q restarted. Check Bluetooth status above.';
+        break;
+      }
+    }catch{/* The board is offline while booting. */}
+  }
+  if(Date.now()>=until)$('restartState').textContent='Could not confirm a new boot. Check power and Wi-Fi.';
+  restarting=false;
+  $('restart').disabled=false;
+  $('radio').inert=$('panel').inert=false;
+}
+function paint(key){
+  const input=inputs[key],value=Number(input.value);
+  const pos=v=>(v-settings.min)*100/(settings.max-settings.min);
+  const a=pos(Math.min(0,value)),b=pos(Math.max(0,value));
+  input.style.setProperty('--rail','linear-gradient(90deg,#435156 '+a+'%,var(--accent) '+a+'% '+b+'%,#435156 '+b+'%)');
+  input.setAttribute('aria-valuetext',value+' dB');
+  $('v-'+key).firstChild.nodeValue=(value>0?'+':'')+value.toFixed(1);
+}
+function render(state){
+  for(const [key,input] of Object.entries(inputs)){
+    if(key!==dragging){input.value=state.bands[key];paint(key)}
+  }
+  $('preset').value=state.preset||'';
+  $('bypass').setAttribute('aria-pressed',String(state.bypass));
+  $('panel').classList.toggle('bypassed',state.bypass);
+  $('status').className=!state.pipewire.applied||state.bypass?'warn':'';
+  $('status').textContent=!state.pipewire.applied?'EQ pending':state.bypass?'Bypassed · settings saved':'EQ active';
+  $('output').textContent=state.pipewire.output?'Output · '+state.pipewire.output:'No output linked';
+  $('mqtt').textContent='MQTT · '+state.mqtt;
+  $('panel').hidden=false;
+}
+function request(path,body,key){
+  revision++;
+  if(key && queue.at(-1)?.key===key)queue.pop();
+  queue.push({path,body,key});
+  send();
+}
+async function send(){
+  if(busy)return;
+  busy=true;
+  while(queue.length){
+    const job=queue.shift();
+    try{
+      const state=await api(job.path,job.body);
+      if(!queue.length)render(state);
+      failed=false;$('error').textContent='';
+    }catch(e){failed=true;$('error').textContent='Change unconfirmed. '+e.message}
+    if(queue.length && job.key)await new Promise(resolve=>setTimeout(resolve,65));
+  }
+  busy=false;
+}
+async function poll(){
+  if(restarting){$('status').textContent='Restarting…';setTimeout(poll,1000);return}
+  const at=revision;
+  if(!busy){
+    try{
+      if(!settings)build(await api('controls'));
+      const state=await api('eq');
+      if(at===revision&&!busy){render(state);if(!failed)$('error').textContent=''}
+    }catch(e){$('status').textContent='Disconnected';$('error').textContent='Cannot reach the controller. Retrying…'}
+  }
+  setTimeout(poll,1000);
+}
+function build(config){
+  settings=config;
+  for(const name of config.presets)$('preset').add(new Option(name==='Flat'?'Flat (S300)':name,name));
+  for(const [key,hz] of Object.entries(config.bands)){
+    const row=document.createElement('div');row.className='row';
+    row.innerHTML='<label for="'+key+'">'+names[key]+'<small>'+(hz>=1000?hz/1000+' kHz':hz+' Hz')+'</small></label><input type="range" id="'+key+'"><output for="'+key+'" id="v-'+key+'">0.0<span> dB</span></output>';
+    $('bands').append(row);
+    const input=inputs[key]=$(key);
+    Object.assign(input,{min:config.min,max:config.max,step:config.step,value:0});
+    input.onpointerdown=()=>{dragging=key};
+    input.oninput=()=>{paint(key);request('eq',{bands:{[key]:Number(input.value)}},key)};
+  }
+  $('bands').insertAdjacentHTML('beforeend','<div class="scale"><div><span>−12</span><b>0</b><span>+6</span></div></div>');
+}
+for(const event of ['pointerup','pointercancel','blur'])window.addEventListener(event,()=>dragging=null);
+$('preset').onchange=e=>request('preset',{preset:e.target.value});
+$('bypass').onclick=()=>{
+  const button=$('bypass'),on=button.getAttribute('aria-pressed')!=='true';
+  button.setAttribute('aria-pressed',String(on));
+  request('eq',{bypass:on});
+};
+poll();
+let radioState, btBusy=false, btVersion=0, lastList='', lastSources='', choosing=false;
+let lastPaired='', forgetAddress=null;
+const deviceText=d=>d?d.name+(d.connected?' · Connected':' · Disconnected'):null;
+function deviceRow(item,label,action){
+  const row=document.createElement('div'),name=document.createElement('span'),addr=document.createElement('small'),btn=document.createElement('button');
+  row.className='device';
+  name.textContent=item.name;addr.textContent=item.address;name.append(addr);
+  btn.textContent=label;
+  btn.onclick=()=>action==='forget'?confirmForget(item):btAction(action,{address:item.address});
+  row.append(name,btn);
+  return row;
+}
+function confirmForget(item){
+  if(btBusy||radioState.mode)return;
+  forgetAddress=item.address;
+  $('forgetName').textContent=item.name;
+  $('forgetAddress').textContent=item.address;
+  $('forgetDialog').showModal();
+}
+$('forgetCancel').onclick=()=>$('forgetDialog').close();
+$('forgetDialog').onclose=()=>{forgetAddress=null};
+$('forgetConfirm').onclick=()=>{
+  const address=forgetAddress;
+  $('forgetDialog').close();
+  if(address)return btAction('forget',{address,confirm:true});
+};
+function savedDevices(data){
+  const devices=data.paired||[];
+  const busy=!!data.mode||!data.ready;
+  const waiting=data.ready&&data.mode==='phone'&&!data.prompt&&!data.finishing;
+  if($('forgetDialog').open&&(busy||!devices.some(d=>d.address===forgetAddress))){
+    $('forgetDialog').close();
+  }
+  const key=JSON.stringify([devices,busy,waiting,data.phone?.address,data.speaker?.address]);
+  if(key===lastPaired)return;
+  lastPaired=key;
+  $('pairedDevices').hidden=!devices.length;
+  $('pairedCount').textContent='Saved devices ('+devices.length+')';
+  $('forgetHint').textContent=waiting?'Choosing a saved device ends pairing. Cancel pairing to forget a device.':
+    busy?'Wait for Bluetooth to finish.':'Choose Use or Reconnect to finish a pairing or start audio.';
+  $('pairedList').replaceChildren();
+  for(const item of devices){
+    const row=deviceRow(item,'Forget','forget'),forget=row.lastElementChild;
+    const buttons=document.createElement('div');
+    forget.className='forget';
+    forget.disabled=busy;
+    forget.setAttribute('aria-label','Forget '+item.name);
+    if(item.role){
+      const active=data[item.role]?.address===item.address;
+      const connected=active&&item.connected&&item.role==='speaker';
+      const use=document.createElement('button');
+      use.className='reconnect';
+      use.textContent=connected?'Connected':!active&&data[item.role]?'Use':'Reconnect';
+      use.setAttribute('aria-label',use.textContent+' '+item.name);
+      use.disabled=connected||(busy&&!waiting);
+      use.onclick=()=>btAction('reconnect',{address:item.address});
+      buttons.append(use);
+    }
+    buttons.append(forget);
+    row.append(buttons);
+    $('pairedList').append(row);
+  }
+}
+function displayRadio(data){
+  radioState=data;
+  $('radio').hidden=false;
+  savedDevices(data);
+  $('speaker').textContent=deviceText(data.speaker)||'No speaker selected';
+  const scan=data.mode==='scan', phone=data.mode==='phone', connecting=data.mode==='connect';
+  const switching=data.mode==='source', saved=data.phones||[];
+  if(data.mode||!data.ready)choosing=false;
+  $('phone').textContent=data.finishing?'Finishing pairing…':(phone||switching)&&data.prompt?data.prompt.name:
+    phone&&!data.phone?.connected?'Waiting for a new device…':
+    data.phone?.connected&&data.phone.source_media===false?data.phone.name+' · Media disconnected':
+    deviceText(data.phone)||'No source selected';
+  $('scan').textContent=scan?'Stop scan':connecting?'Connecting…':data.speaker?'Disconnect':'Find speaker';
+  $('pair').textContent=phone?'Cancel':switching?'Connecting…':choosing?'Close':data.phone||saved.length?'Change':'Pair device';
+  $('pair').setAttribute('aria-expanded',String(choosing));
+  $('sources').hidden=!choosing;
+  $('scan').disabled=!data.ready||choosing||!!data.mode&&!scan;
+  $('speakerReconnect').hidden=!data.ready||!!data.mode||choosing||!data.speaker?.paired||data.speaker.connected;
+  $('pair').disabled=!data.ready||!!data.mode&&!phone;
+  const sourcesKey=JSON.stringify([saved,data.phone]);
+  if(choosing&&lastSources!==sourcesKey){
+    lastSources=sourcesKey;
+    $('savedSources').replaceChildren();
+    for(const item of saved){
+      const current=item.address===data.phone?.address;
+      $('savedSources').append(deviceRow(item,current?'Reconnect':'Use','source'));
+    }
+  }
+  const showSaved=data.ready&&!data.speaker&&!data.mode&&!choosing;
+  const list=(data.speakers||[]).filter(item=>scan||(showSaved&&item.paired));
+  if(lastList!==JSON.stringify(list)){
+    lastList=JSON.stringify(list);
+    $('found').replaceChildren();
+    for(const item of list){
+      $('found').append(deviceRow(item,'Connect','connect'));
+    }
+  }
+  $('progress').textContent=!data.ready?(data.adapter_issue||'Waiting for the Bluetooth adapter'):
+    scan?'Scanning · '+data.remaining+'s. Put the speaker in pairing mode, then tap Connect.':
+    data.finishing?'Complete any pairing request on your phone or computer.':
+    data.prompt?.already_paired?'Paired. Accept to use this device for audio.':
+    phone&&data.prompt?'Check the connection request.':
+    data.mode==='forget'?'Removing the saved pairing…':
+    phone&&data.phone?.connected?'Your saved device reconnected. Cancel to use it or keep pairing a different device · '+data.remaining+'s':
+    phone?'Select “'+data.name+'” in Bluetooth settings, then return here to accept · '+data.remaining+'s':
+    switching?'Connecting to the selected source…':
+    connecting?'Connecting to the selected speaker…':
+    data.phone?.paired&&data.phone.trusted===false?'Finish pairing with Change → Reconnect, then tap Accept.':
+    data.phone?.connected&&data.phone.source_media===false?'Select “'+data.name+'” for media audio on your device.':data.route;
+  $('notice').textContent=data.error;
+  pairingDialog(data.prompt);
+}
+let activeRequest=null;
+function hidePairing(dialog){
+  if(dialog.className==='inline')dialog.removeAttribute('open');
+  else if(dialog.open)dialog.close();
+  dialog.className='';
+}
+function pairingDialog(prompt){
+  const dialog=$('confirm');
+  if(!prompt){
+    activeRequest=null;
+    hidePairing(dialog);
+    $('code').textContent='';
+    return;
+  }
+  $('pairName').textContent=prompt.name===prompt.address?'Bluetooth device':prompt.name;
+  $('pairAddress').textContent=prompt.address;
+  if(activeRequest===prompt.id&&(dialog.open||dialog.className==='inline'))return;
+  hidePairing(dialog);
+  const id=activeRequest=prompt.id;
+  $('pairError').textContent='';
+  $('question').textContent=prompt.already_paired?'Bluetooth pairing is complete. Use this device as the audio source?':
+    prompt.code?'Accept only if this number matches the one on your device.':
+    'Only accept if you just started pairing this device.';
+  $('code').hidden=!prompt.code;
+  $('code').textContent=prompt.code||'';
+  $('accept').onclick=()=>btAction('approve',{id});
+  $('deny').onclick=()=>btAction('reject',{id});
+  dialog.oncancel=event=>{event.preventDefault();btAction('reject',{id})};
+  try{dialog.showModal()}
+  catch{
+    dialog.className='inline';
+    dialog.setAttribute('open','');
+    dialog.scrollIntoView({block:'center'});
+  }
+}
+async function btAction(action,args={}){
+  if(btBusy)return;
+  btBusy=true;btVersion++;
+  $('accept').disabled=$('deny').disabled=true;
+  try{displayRadio(await api('bluetooth',{action,...args}))}
+  catch(e){$(activeRequest?'pairError':'notice').textContent=e.message}
+  finally{
+    btBusy=false;
+    $('accept').disabled=$('deny').disabled=false;
+  }
+}
+$('scan').onclick=()=>btAction(radioState.mode==='scan'?'cancel':radioState.speaker?'disconnect':'scan');
+$('speakerReconnect').onclick=()=>btAction('connect',{address:radioState.speaker.address});
+$('pair').onclick=()=>{
+  if(radioState.mode==='phone')return btAction('cancel');
+  if(!radioState.phone&&!radioState.phones?.length)return btAction('phone');
+  choosing=!choosing;
+  displayRadio(radioState);
+};
+$('newSource').onclick=()=>btAction('phone');
+let radioTimer;
+async function radioPoll(){
+  clearTimeout(radioTimer);
+  const version=btVersion;
+  try{
+    if(!restarting){
+      const data=await api('bluetooth');
+      if(!btBusy&&version===btVersion)displayRadio(data);
+    }
+  }catch(e){
+    if(version===btVersion&&!btBusy){
+      pairingDialog(null);
+      $('notice').textContent='Bluetooth status unavailable';
+    }
+  }
+  clearTimeout(radioTimer);
+  radioTimer=setTimeout(radioPoll,radioState?.mode?700:2000);
+}
+// Mobile browsers often suspend timers while Bluetooth settings are open.
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){btVersion++;radioPoll()}
+});
+radioPoll();
+</script>
+</main>
+</body>
+</html>

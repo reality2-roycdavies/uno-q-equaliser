@@ -1,0 +1,19 @@
+# Check generated entity IDs in Home Assistant after MQTT discovery.
+type: entities
+title: UNO Q Bluetooth EQ
+show_header_toggle: false
+entities:
+  - entity: select.uno_q_bluetooth_eq_preset
+    name: Preset
+  - entity: switch.uno_q_bluetooth_eq_bypass
+    name: Bypass
+  - entity: number.uno_q_bluetooth_eq_sub_cut
+    name: Sub bass (45 Hz)
+  - entity: number.uno_q_bluetooth_eq_bass_shelf
+    name: Bass (90 Hz)
+  - entity: number.uno_q_bluetooth_eq_low_mid
+    name: Low mid (250 Hz)
+  - entity: number.uno_q_bluetooth_eq_mid
+    name: Mid (1 kHz)
+  - entity: number.uno_q_bluetooth_eq_treble
+    name: Treble (6 kHz)

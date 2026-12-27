@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "S300 Equaliser",
+  "short_name": "S300 EQ",
+  "description": "Adjust the five-band equaliser and Bluetooth connections on your UNO Q.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#101619",
+  "background_color": "#101619",
+  "categories": ["music", "utilities"],
+  "icons": [
+    {"src": "/icons/eq-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/eq-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

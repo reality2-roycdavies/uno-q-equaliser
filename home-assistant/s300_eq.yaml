@@ -1,0 +1,127 @@
+# Home Assistant package for the S300 equaliser. Use either this file or MQTT.
+# If mDNS is unavailable, use the board’s IP in both URLs. Include :8080 if needed.
+rest:
+  - resource: "http://unoq-eq.local/api/eq"
+    scan_interval: 3
+    timeout: 2
+    sensor:
+      - name: S300 EQ State
+        unique_id: s300_http_state
+        value_template: "{{ 'ready' if value_json.pipewire.applied else 'pending' }}"
+        json_attributes: [bands, bypass, preset]
+
+rest_command:
+  s300_eq_update:
+    url: "http://unoq-eq.local/api/{{ 'preset' if 'preset' in changes else 'eq' }}"
+    method: post
+    content_type: application/json
+    payload: "{{ changes | to_json }}"
+    timeout: 5
+
+# The next poll confirms each write using the board's saved settings.
+template:
+  - number:
+      - name: S300 Sub bass (45 Hz)
+        unique_id: s300_http_sub_cut
+        default_entity_id: number.uno_q_bluetooth_eq_sub_cut
+        availability: "{{ has_value('sensor.s300_eq_state') }}"
+        state: "{{ (state_attr('sensor.s300_eq_state', 'bands') or {}).get('sub_cut') }}"
+        min: -12
+        max: 6
+        step: 0.5
+        unit_of_measurement: dB
+        set_value:
+          - action: rest_command.s300_eq_update
+            data:
+              changes:
+                bands:
+                  sub_cut: "{{ value | float }}"
+      - name: S300 Bass (90 Hz)
+        unique_id: s300_http_bass_shelf
+        default_entity_id: number.uno_q_bluetooth_eq_bass_shelf
+        availability: "{{ has_value('sensor.s300_eq_state') }}"
+        state: "{{ (state_attr('sensor.s300_eq_state', 'bands') or {}).get('bass_shelf') }}"
+        min: -12
+        max: 6
+        step: 0.5
+        unit_of_measurement: dB
+        set_value:
+          - action: rest_command.s300_eq_update
+            data:
+              changes:
+                bands:
+                  bass_shelf: "{{ value | float }}"
+      - name: S300 Low mid (250 Hz)
+        unique_id: s300_http_low_mid
+        default_entity_id: number.uno_q_bluetooth_eq_low_mid
+        availability: "{{ has_value('sensor.s300_eq_state') }}"
+        state: "{{ (state_attr('sensor.s300_eq_state', 'bands') or {}).get('low_mid') }}"
+        min: -12
+        max: 6
+        step: 0.5
+        unit_of_measurement: dB
+        set_value:
+          - action: rest_command.s300_eq_update
+            data:
+              changes:
+                bands:
+                  low_mid: "{{ value | float }}"
+      - name: S300 Mid (1000 Hz)
+        unique_id: s300_http_mid
+        default_entity_id: number.uno_q_bluetooth_eq_mid
+        availability: "{{ has_value('sensor.s300_eq_state') }}"
+        state: "{{ (state_attr('sensor.s300_eq_state', 'bands') or {}).get('mid') }}"
+        min: -12
+        max: 6
+        step: 0.5
+        unit_of_measurement: dB
+        set_value:
+          - action: rest_command.s300_eq_update
+            data:
+              changes:
+                bands:
+                  mid: "{{ value | float }}"
+      - name: S300 Treble (6000 Hz)
+        unique_id: s300_http_treble
+        default_entity_id: number.uno_q_bluetooth_eq_treble
+        availability: "{{ has_value('sensor.s300_eq_state') }}"
+        state: "{{ (state_attr('sensor.s300_eq_state', 'bands') or {}).get('treble') }}"
+        min: -12
+        max: 6
+        step: 0.5
+        unit_of_measurement: dB
+        set_value:
+          - action: rest_command.s300_eq_update
+            data:
+              changes:
+                bands:
+                  treble: "{{ value | float }}"
+    switch:
+      - name: S300 Bypass
+        unique_id: s300_http_bypass
+        default_entity_id: switch.uno_q_bluetooth_eq_bypass
+        availability: "{{ has_value('sensor.s300_eq_state') }}"
+        state: "{{ state_attr('sensor.s300_eq_state', 'bypass') }}"
+        turn_on:
+          - action: rest_command.s300_eq_update
+            data:
+              changes:
+                bypass: true
+        turn_off:
+          - action: rest_command.s300_eq_update
+            data:
+              changes:
+                bypass: false
+    select:
+      - name: S300 Preset
+        unique_id: s300_http_preset
+        default_entity_id: select.uno_q_bluetooth_eq_preset
+        availability: "{{ has_value('sensor.s300_eq_state') }}"
+        state: "{{ state_attr('sensor.s300_eq_state', 'preset') }}"
+        options: >-
+          {{ ["Flat", "Late Night Bass Cut", "Voice Clear", "Rock", "Pop", "Jazz", "Classical", "Acoustic", "Electronic", "Bass Boost", "Treble Boost"] }}
+        select_option:
+          - action: rest_command.s300_eq_update
+            data:
+              changes:
+                preset: "{{ option }}"

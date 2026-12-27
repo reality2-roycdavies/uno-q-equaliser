@@ -1,0 +1,16 @@
+[Unit]
+Description=Publish UNO Q equaliser Wi-Fi address
+Wants=avahi-daemon.service
+After=avahi-daemon.service
+
+[Service]
+User=arduino
+ExecStart=/bin/bash /opt/unoq-eq/mdns.sh
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

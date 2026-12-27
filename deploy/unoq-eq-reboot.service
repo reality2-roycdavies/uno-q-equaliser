@@ -1,0 +1,8 @@
+[Unit]
+Description=Orderly UNO Q reboot requested by the equaliser
+
+[Service]
+Type=oneshot
+# Give the browser time to receive the acknowledgement before shutdown.
+ExecStart=/usr/bin/sleep 3
+ExecStart=/usr/bin/systemctl --no-block reboot

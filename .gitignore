@@ -1,0 +1,23 @@
+/unoq-report.*
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.env
+*.env
+/unoq-eq-restart-code
+/bluetooth.json
+/state.json
+
+# Downloaded reference meshes and duplicate printable archive
+/Case+for+Arduino+Uno+Q/
+/Case+for+Arduino+Uno+Q.zip
+/case/UNO-Q-case.zip
+
+# Local Git transfer files
+/.publish/
+
+# Local board configuration and editor backups
+/settings.toml*
+/.settings.toml*
+/#settings.toml#
